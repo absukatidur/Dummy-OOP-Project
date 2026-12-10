@@ -1,178 +1,139 @@
 package dao;
 
-import config.DatabaseConnection;
-import model.Quiz;
-
-import java.sql.*;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import model.Dosen;
+import model.Quiz;
+import model.StatusQuiz;
 
-public class QuizDAO {
+public class QuizDAO implements BaseDAO<Quiz> {
 
-    // MENAMBAHKAN UJIAN
-    public boolean tambahQuiz(Quiz quiz) {
+    private static final String SELECT_BASE =
+            "SELECT q.*, u.nama AS nama_dosen, u.username AS username_dosen, d.nip, "
+            + "(SELECT COUNT(*) FROM questions s WHERE s.id_quiz = q.id_quiz) AS jumlah_soal "
+            + "FROM quizzes q "
+            + "JOIN dosen d ON d.id_user = q.id_dosen "
+            + "JOIN users u ON u.id_user = q.id_dosen ";
 
-        String sql = """
-            INSERT INTO quizzes
-            (id_matkul, judul, deskripsi, durasi, status)
-            VALUES (?, ?, ?, ?, ?)
-        """;
-
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-
-            stmt.setInt(1, quiz.getIdMatkul());
-            stmt.setString(2, quiz.getJudul());
-            stmt.setString(3, quiz.getDeskripsi());
-            stmt.setInt(4, quiz.getDurasi());
-            stmt.setString(5, quiz.getStatus());
-
-            return stmt.executeUpdate() > 0;
-
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
+    @Override
+    public Quiz findById(int id) {
+        List<Quiz> list = findMany(SELECT_BASE + "WHERE q.id_quiz = ?", id);
+        return list.isEmpty() ? null : list.get(0);
     }
 
-    // MENAMPILKAN SEMUA UJIAN
-    public List<Quiz> getAllQuiz() {
-
-        List<Quiz> daftar = new ArrayList<>();
-
-        String sql = "SELECT * FROM quizzes";
-
-        try (Connection conn = DatabaseConnection.getConnection();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-
-            while (rs.next()) {
-                daftar.add(new Quiz(
-                    rs.getInt("id_quiz"),
-                    rs.getInt("id_matkul"),
-                    rs.getString("judul"),
-                    rs.getString("deskripsi"),
-                    rs.getInt("durasi"),
-                    rs.getString("status")
-                ));
-            }
-
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-
-        return daftar;
+    @Override
+    public List<Quiz> findAll() {
+        return findMany(SELECT_BASE + "ORDER BY q.waktu_buka DESC");
     }
 
-    // MENAMPILKAN UJIAN BERDASARKAN MATA KULIAH
-    public List<Quiz> getQuizByMataKuliah(int idMatkul) {
+    public List<Quiz> findByDosen(int idDosen) {
+        return findMany(SELECT_BASE + "WHERE q.id_dosen = ? ORDER BY q.waktu_buka DESC", idDosen);
+    }
 
-        List<Quiz> daftar = new ArrayList<>();
+    /** Ujian yang sudah dipublikasikan dan sedang berada dalam jadwal. */
+    public List<Quiz> findAvailable(LocalDateTime waktu) {
+        return findMany(SELECT_BASE
+                + "WHERE q.status = 'PUBLISHED' AND q.waktu_buka <= ? AND q.waktu_tutup > ? "
+                + "ORDER BY q.waktu_tutup",
+                BaseDAO.toTimestamp(waktu), BaseDAO.toTimestamp(waktu));
+    }
 
-        String sql = """
-            SELECT * FROM quizzes
-            WHERE id_matkul = ?
-        """;
-
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-
-            stmt.setInt(1, idMatkul);
-
-            try (ResultSet rs = stmt.executeQuery()) {
-
-                while (rs.next()) {
-                    daftar.add(new Quiz(
-                        rs.getInt("id_quiz"),
-                        rs.getInt("id_matkul"),
-                        rs.getString("judul"),
-                        rs.getString("deskripsi"),
-                        rs.getInt("durasi"),
-                        rs.getString("status")
-                    ));
+    @Override
+    public boolean insert(Quiz quiz) {
+        String sql = "INSERT INTO quizzes (id_dosen, judul, deskripsi, durasi_menit, waktu_buka, waktu_tutup, status) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn().prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setInt(1, quiz.getDosen().getIdUser());
+            fill(ps, quiz, 2);
+            ps.executeUpdate();
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (rs.next()) {
+                    quiz.setIdQuiz(rs.getInt(1));
                 }
             }
-
+            return true;
         } catch (SQLException e) {
-            e.printStackTrace();
-        }
-
-        return daftar;
-    }
-
-    // MENGUBAH INFORMASI UJIAN
-    public boolean updateQuiz(Quiz quiz) {
-
-        String sql = """
-            UPDATE quizzes
-            SET id_matkul = ?, judul = ?, deskripsi = ?,
-                durasi = ?, status = ?
-            WHERE id_quiz = ?
-        """;
-
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-
-            stmt.setInt(1, quiz.getIdMatkul());
-            stmt.setString(2, quiz.getJudul());
-            stmt.setString(3, quiz.getDeskripsi());
-            stmt.setInt(4, quiz.getDurasi());
-            stmt.setString(5, quiz.getStatus());
-            stmt.setInt(6, quiz.getIdQuiz());
-
-            return stmt.executeUpdate() > 0;
-
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
+            throw wrap("menyimpan ujian", e);
         }
     }
 
-    // MENGUBAH STATUS UJIAN
-    public boolean updateStatusQuiz(int idQuiz, String status) {
-
-        if (!status.equals("DRAFT") && !status.equals("PUBLISHED")) {
-            return false;
-        }
-
-        String sql = """
-            UPDATE quizzes
-            SET status = ?
-            WHERE id_quiz = ?
-        """;
-
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-
-            stmt.setString(1, status);
-            stmt.setInt(2, idQuiz);
-
-            return stmt.executeUpdate() > 0;
-
+    @Override
+    public boolean update(Quiz quiz) {
+        String sql = "UPDATE quizzes SET judul = ?, deskripsi = ?, durasi_menit = ?, waktu_buka = ?, "
+                + "waktu_tutup = ?, status = ? WHERE id_quiz = ?";
+        try (PreparedStatement ps = conn().prepareStatement(sql)) {
+            fill(ps, quiz, 1);
+            ps.setInt(7, quiz.getIdQuiz());
+            return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
+            throw wrap("mengubah ujian", e);
         }
     }
 
-    // MENGHAPUS UJIAN
-    public boolean hapusQuiz(int idQuiz) {
-
-        String sql = """
-            DELETE FROM quizzes
-            WHERE id_quiz = ?
-        """;
-
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-
-            stmt.setInt(1, idQuiz);
-
-            return stmt.executeUpdate() > 0;
-
+    @Override
+    public boolean delete(int id) {
+        try (PreparedStatement ps = conn().prepareStatement("DELETE FROM quizzes WHERE id_quiz = ?")) {
+            ps.setInt(1, id);
+            return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
+            throw wrap("menghapus ujian", e);
         }
+    }
+
+    public boolean updateStatus(int idQuiz, StatusQuiz status) {
+        try (PreparedStatement ps = conn().prepareStatement(
+                "UPDATE quizzes SET status = ? WHERE id_quiz = ?")) {
+            ps.setString(1, status.name());
+            ps.setInt(2, idQuiz);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw wrap("mengubah status ujian", e);
+        }
+    }
+
+    private void fill(PreparedStatement ps, Quiz q, int start) throws SQLException {
+        ps.setString(start, q.getJudul());
+        ps.setString(start + 1, q.getDeskripsi());
+        ps.setInt(start + 2, q.getDurasiMenit());
+        ps.setTimestamp(start + 3, BaseDAO.toTimestamp(q.getWaktuBuka()));
+        ps.setTimestamp(start + 4, BaseDAO.toTimestamp(q.getWaktuTutup()));
+        ps.setString(start + 5, q.getStatus().name());
+    }
+
+    private List<Quiz> findMany(String sql, Object... params) {
+        List<Quiz> list = new ArrayList<>();
+        try (PreparedStatement ps = conn().prepareStatement(sql)) {
+            for (int i = 0; i < params.length; i++) {
+                ps.setObject(i + 1, params[i]);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+        } catch (SQLException e) {
+            throw wrap("membaca data ujian", e);
+        }
+        return list;
+    }
+
+    private Quiz mapRow(ResultSet rs) throws SQLException {
+        Quiz q = new Quiz();
+        q.setIdQuiz(rs.getInt("id_quiz"));
+        q.setJudul(rs.getString("judul"));
+        q.setDeskripsi(rs.getString("deskripsi"));
+        q.setDurasiMenit(rs.getInt("durasi_menit"));
+        q.setWaktuBuka(BaseDAO.toLocal(rs.getTimestamp("waktu_buka")));
+        q.setWaktuTutup(BaseDAO.toLocal(rs.getTimestamp("waktu_tutup")));
+        q.setStatus(StatusQuiz.valueOf(rs.getString("status")));
+        q.setJumlahSoal(rs.getInt("jumlah_soal"));
+        q.setDosen(new Dosen(rs.getInt("id_dosen"), rs.getString("nama_dosen"),
+                rs.getString("username_dosen"), rs.getString("nip")));
+        return q;
     }
 }

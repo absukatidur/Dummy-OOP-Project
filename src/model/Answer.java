@@ -1,37 +1,37 @@
 package model;
 
+/**
+ * Jawaban mahasiswa untuk satu soal dalam satu attempt.
+ * Weak entity: diidentifikasi oleh (attempt, question).
+ */
 public class Answer {
 
-    private int idAnswer;
-    private int idAttempt;
-    private int idQuestion;
-    private Integer idOption;
+    private Question question;
+    /** null berarti soal belum/tidak dijawab. */
+    private QuestionOption selectedOption;
 
-    public Answer(int idAnswer, int idAttempt,
-                  int idQuestion, Integer idOption) {
-        this.idAnswer = idAnswer;
-        this.idAttempt = idAttempt;
-        this.idQuestion = idQuestion;
-        this.idOption = idOption;
+    public Answer(Question question, QuestionOption selectedOption) {
+        this.question = question;
+        this.selectedOption = selectedOption;
     }
 
-    public int getIdAnswer() {
-        return idAnswer;
+    public boolean isBenar() {
+        return question.checkAnswer(this);
     }
 
-    public int getIdAttempt() {
-        return idAttempt;
+    public Question getQuestion() {
+        return question;
     }
 
-    public int getIdQuestion() {
-        return idQuestion;
+    public void setQuestion(Question question) {
+        this.question = question;
     }
 
-    public Integer getIdOption() {
-        return idOption;
+    public QuestionOption getSelectedOption() {
+        return selectedOption;
     }
 
-    public void setIdOption(Integer idOption) {
-        this.idOption = idOption;
+    public void setSelectedOption(QuestionOption selectedOption) {
+        this.selectedOption = selectedOption;
     }
 }

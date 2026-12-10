@@ -1,162 +1,74 @@
 package dao;
 
-import config.DatabaseConnection;
-import model.Answer;
-
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import exception.DataAccessException;
+import model.Answer;
+import model.Attempt;
+import model.Question;
 
+/**
+ * DAO untuk weak entity Answer.
+ * Tidak mengimplementasikan BaseDAO karena kuncinya gabungan
+ * (id_attempt, id_question), bukan satu id.
+ */
 public class AnswerDAO {
 
-    // MENYIMPAN ATAU MEMPERBARUI JAWABAN MAHASISWA
-    public boolean simpanAnswer(Answer answer) {
-
-        String sql = """
-            INSERT INTO answers
-            (id_attempt, id_question, id_option)
-            SELECT a.id_attempt, q.id_question, qo.id_option
-            FROM attempts a
-            JOIN questions q
-                ON q.id_question = ?
-               AND q.id_quiz = a.id_quiz
-            LEFT JOIN question_options qo
-                ON qo.id_option = ?
-               AND qo.id_question = q.id_question
-            WHERE a.id_attempt = ?
-              AND a.status = 'IN_PROGRESS'
-              AND (? IS NULL OR qo.id_option IS NOT NULL)
-            ON DUPLICATE KEY UPDATE
-                id_option = VALUES(id_option)
-        """;
-
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-
-            stmt.setInt(1, answer.getIdQuestion());
-
-            if (answer.getIdOption() == null) {
-                stmt.setNull(2, Types.INTEGER);
-            } else {
-                stmt.setInt(2, answer.getIdOption());
-            }
-
-            stmt.setInt(3, answer.getIdAttempt());
-
-            if (answer.getIdOption() == null) {
-                stmt.setNull(4, Types.INTEGER);
-            } else {
-                stmt.setInt(4, answer.getIdOption());
-            }
-
-            return stmt.executeUpdate() > 0;
-
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
+    private Connection conn() {
+        return DatabaseConnection.getInstance().getConnection();
     }
 
-    // MENGAMBIL JAWABAN BERDASARKAN ATTEMPT
-    public List<Answer> getAnswersByAttempt(int idAttempt) {
-
-        List<Answer> daftar = new ArrayList<>();
-
-        String sql = """
-            SELECT * FROM answers
-            WHERE id_attempt = ?
-        """;
-
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-
-            stmt.setInt(1, idAttempt);
-
-            try (ResultSet rs = stmt.executeQuery()) {
-
+    /**
+     * Memuat jawaban sebuah attempt. Soal dan opsi diambil dari
+     * attempt.getQuiz().getQuestions(), jadi soal harus sudah dimuat.
+     */
+    public List<Answer> findByAttempt(Attempt attempt) {
+        Map<Integer, Question> soal = new HashMap<>();
+        for (Question q : attempt.getQuiz().getQuestions()) {
+            soal.put(q.getIdQuestion(), q);
+        }
+        List<Answer> list = new ArrayList<>();
+        try (PreparedStatement ps = conn().prepareStatement(
+                "SELECT id_question, id_option FROM answers WHERE id_attempt = ?")) {
+            ps.setInt(1, attempt.getIdAttempt());
+            try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-
+                    Question q = soal.get(rs.getInt("id_question"));
+                    if (q == null) {
+                        continue;
+                    }
                     int idOption = rs.getInt("id_option");
-
-                    Integer option = rs.wasNull()
-                        ? null
-                        : idOption;
-
-                    daftar.add(new Answer(
-                        rs.getInt("id_answer"),
-                        rs.getInt("id_attempt"),
-                        rs.getInt("id_question"),
-                        option
-                    ));
+                    list.add(new Answer(q, rs.wasNull() ? null : q.findOption(idOption)));
                 }
             }
-
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw new DataAccessException("Gagal membaca jawaban: " + e.getMessage(), e);
         }
-
-        return daftar;
+        return list;
     }
 
-    // MENGAMBIL JAWABAN UNTUK SATU SOAL
-    public Answer getAnswerByQuestion(int idAttempt, int idQuestion) {
-
-        String sql = """
-            SELECT * FROM answers
-            WHERE id_attempt = ?
-              AND id_question = ?
-        """;
-
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-
-            stmt.setInt(1, idAttempt);
-            stmt.setInt(2, idQuestion);
-
-            try (ResultSet rs = stmt.executeQuery()) {
-
-                if (rs.next()) {
-
-                    int idOption = rs.getInt("id_option");
-
-                    Integer option = rs.wasNull()
-                        ? null
-                        : idOption;
-
-                    return new Answer(
-                        rs.getInt("id_answer"),
-                        rs.getInt("id_attempt"),
-                        rs.getInt("id_question"),
-                        option
-                    );
-                }
+    /** Menyimpan jawaban baru atau mengganti jawaban lama untuk soal yang sama. */
+    public boolean upsert(int idAttempt, Answer answer) {
+        String sql = "INSERT INTO answers (id_attempt, id_question, id_option) VALUES (?, ?, ?) "
+                + "ON DUPLICATE KEY UPDATE id_option = VALUES(id_option)";
+        try (PreparedStatement ps = conn().prepareStatement(sql)) {
+            ps.setInt(1, idAttempt);
+            ps.setInt(2, answer.getQuestion().getIdQuestion());
+            if (answer.getSelectedOption() == null) {
+                ps.setNull(3, Types.INTEGER);
+            } else {
+                ps.setInt(3, answer.getSelectedOption().getIdOption());
             }
-
+            return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            e.printStackTrace();
-        }
-
-        return null;
-    }
-
-    // MENGHAPUS JAWABAN
-    public boolean hapusAnswer(int idAnswer) {
-
-        String sql = """
-            DELETE FROM answers
-            WHERE id_answer = ?
-        """;
-
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-
-            stmt.setInt(1, idAnswer);
-
-            return stmt.executeUpdate() > 0;
-
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
+            throw new DataAccessException("Gagal menyimpan jawaban: " + e.getMessage(), e);
         }
     }
 }

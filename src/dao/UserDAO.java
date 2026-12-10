@@ -1,147 +1,158 @@
 package dao;
 
-import config.DatabaseConnection;
-import model.User;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 import model.Admin;
 import model.Dosen;
 import model.Mahasiswa;
+import model.Role;
+import model.User;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.Statement;
-import java.sql.SQLException;
+/**
+ * Pemetaan spesialisasi "table per subclass":
+ * data umum di tabel users, data khusus di tabel mahasiswa / dosen / admin.
+ */
+public class UserDAO implements BaseDAO<User> {
 
-public class UserDAO {
+    private static final String SELECT_BASE =
+            "SELECT u.id_user, u.nama, u.username, u.password_hash, u.role, m.nim, d.nip "
+            + "FROM users u "
+            + "LEFT JOIN mahasiswa m ON m.id_user = u.id_user "
+            + "LEFT JOIN dosen d ON d.id_user = u.id_user ";
 
-    // LOGIN PENGGUNA
-    public User login(String username, String password) {
-
-        String sql = """
-            SELECT u.id_user, u.nama, u.username, u.password,
-                   a.id_user AS admin_id,
-                   d.id_user AS dosen_id,
-                   m.id_user AS mahasiswa_id
-            FROM users u
-            LEFT JOIN admin a ON u.id_user = a.id_user
-            LEFT JOIN dosen d ON u.id_user = d.id_user
-            LEFT JOIN mahasiswa m ON u.id_user = m.id_user
-            WHERE u.username = ? AND u.password = ?
-        """;
-
-        try (Connection conn = DatabaseConnection.getConnection()) {
-            if (conn == null) return null;
-            try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-
-            stmt.setString(1, username);
-            stmt.setString(2, password);
-
-            try (ResultSet rs = stmt.executeQuery()) {
-
-                if (rs.next()) {
-
-                    int id = rs.getInt("id_user");
-                    String nama = rs.getString("nama");
-                    String user = rs.getString("username");
-                    String pass = rs.getString("password");
-
-                    if (rs.getObject("admin_id") != null) {
-                        return new Admin(id, nama, user, pass);
-                    }
-
-                    if (rs.getObject("dosen_id") != null) {
-                        return new Dosen(id, nama, user, pass);
-                    }
-
-                    if (rs.getObject("mahasiswa_id") != null) {
-                        return new Mahasiswa(id, nama, user, pass);
-                    }
-                }
-            }
-            }
-        } catch (SQLException e) {
-            System.out.println("Login gagal!");
-            e.printStackTrace();
-        }
-
-        return null;
+    @Override
+    public User findById(int id) {
+        return findOne(SELECT_BASE + "WHERE u.id_user = ?", id);
     }
 
-    // MENAMBAHKAN AKUN PENGGUNA
-    public boolean tambahUser(String nama, String username,
-                              String password, String role) {
+    public User findByUsername(String username) {
+        return findOne(SELECT_BASE + "WHERE u.username = ?", username);
+    }
 
-        String sqlUser = """
-            INSERT INTO users (nama, username, password)
-            VALUES (?, ?, ?)
-        """;
+    @Override
+    public List<User> findAll() {
+        return findMany(SELECT_BASE + "ORDER BY u.nama");
+    }
 
-        String sqlRole;
+    public List<User> findByRole(Role role) {
+        return findMany(SELECT_BASE + "WHERE u.role = ? ORDER BY u.nama", role.name());
+    }
 
-        switch (role.toUpperCase()) {
-            case "ADMIN":
-                sqlRole = "INSERT INTO admin (id_user) VALUES (?)";
-                break;
-
-            case "DOSEN":
-                sqlRole = "INSERT INTO dosen (id_user) VALUES (?)";
-                break;
-
-            case "MAHASISWA":
-                sqlRole = "INSERT INTO mahasiswa (id_user) VALUES (?)";
-                break;
-
-            default:
-                System.out.println("Role tidak valid!");
-                return false;
-        }
-
-        try (Connection conn = DatabaseConnection.getConnection()) {
-
-            conn.setAutoCommit(false);
-
-            try {
-                int idUser;
-
-                try (PreparedStatement stmt = conn.prepareStatement(
-                        sqlUser, Statement.RETURN_GENERATED_KEYS)) {
-
-                    stmt.setString(1, nama);
-                    stmt.setString(2, username);
-                    stmt.setString(3, password);
-
-                    stmt.executeUpdate();
-
-                    try (ResultSet rs = stmt.getGeneratedKeys()) {
-                        if (rs.next()) {
-                            idUser = rs.getInt(1);
-                        } else {
-                            throw new SQLException(
-                                "Gagal mendapatkan ID pengguna."
-                            );
-                        }
-                    }
+    @Override
+    public boolean insert(User user) {
+        return DatabaseConnection.getInstance().transaction(c -> {
+            String sql = "INSERT INTO users (nama, username, password_hash, role) VALUES (?, ?, ?, ?)";
+            try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+                ps.setString(1, user.getNama());
+                ps.setString(2, user.getUsername());
+                ps.setString(3, user.getPasswordHash());
+                ps.setString(4, user.getRole().name());
+                ps.executeUpdate();
+                try (ResultSet rs = ps.getGeneratedKeys()) {
+                    rs.next();
+                    user.setIdUser(rs.getInt(1));
                 }
-
-                try (PreparedStatement stmt = conn.prepareStatement(sqlRole)) {
-                    stmt.setInt(1, idUser);
-                    stmt.executeUpdate();
-                }
-
-                conn.commit();
-                return true;
-
-            } catch (SQLException e) {
-                conn.rollback();
-                System.out.println("Gagal menambahkan pengguna!");
-                e.printStackTrace();
-                return false;
             }
+            String sqlSub = switch (user.getRole()) {
+                case MAHASISWA -> "INSERT INTO mahasiswa (id_user, nim) VALUES (?, ?)";
+                case DOSEN -> "INSERT INTO dosen (id_user, nip) VALUES (?, ?)";
+                case ADMIN -> "INSERT INTO admin (id_user) VALUES (?)";
+            };
+            try (PreparedStatement ps = c.prepareStatement(sqlSub)) {
+                ps.setInt(1, user.getIdUser());
+                if (user.getRole() != Role.ADMIN) {
+                    ps.setString(2, user.getNomorInduk());
+                }
+                ps.executeUpdate();
+            }
+            return true;
+        });
+    }
 
+    @Override
+    public boolean update(User user) {
+        return DatabaseConnection.getInstance().transaction(c -> {
+            try (PreparedStatement ps = c.prepareStatement(
+                    "UPDATE users SET nama = ?, username = ? WHERE id_user = ?")) {
+                ps.setString(1, user.getNama());
+                ps.setString(2, user.getUsername());
+                ps.setInt(3, user.getIdUser());
+                ps.executeUpdate();
+            }
+            String sqlSub = switch (user.getRole()) {
+                case MAHASISWA -> "UPDATE mahasiswa SET nim = ? WHERE id_user = ?";
+                case DOSEN -> "UPDATE dosen SET nip = ? WHERE id_user = ?";
+                case ADMIN -> null;
+            };
+            if (sqlSub != null) {
+                try (PreparedStatement ps = c.prepareStatement(sqlSub)) {
+                    ps.setString(1, user.getNomorInduk());
+                    ps.setInt(2, user.getIdUser());
+                    ps.executeUpdate();
+                }
+            }
+            return true;
+        });
+    }
+
+    /** Baris di tabel subclass ikut terhapus (ON DELETE CASCADE). */
+    @Override
+    public boolean delete(int id) {
+        try (PreparedStatement ps = conn().prepareStatement("DELETE FROM users WHERE id_user = ?")) {
+            ps.setInt(1, id);
+            return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            System.out.println("Koneksi database gagal!");
-            e.printStackTrace();
-            return false;
+            throw wrap("menghapus akun", e);
         }
+    }
+
+    public boolean updatePassword(int idUser, String hash) {
+        try (PreparedStatement ps = conn().prepareStatement(
+                "UPDATE users SET password_hash = ? WHERE id_user = ?")) {
+            ps.setString(1, hash);
+            ps.setInt(2, idUser);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw wrap("mengubah password", e);
+        }
+    }
+
+    private User findOne(String sql, Object param) {
+        List<User> list = findMany(sql, param);
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    private List<User> findMany(String sql, Object... params) {
+        List<User> list = new ArrayList<>();
+        try (PreparedStatement ps = conn().prepareStatement(sql)) {
+            for (int i = 0; i < params.length; i++) {
+                ps.setObject(i + 1, params[i]);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+        } catch (SQLException e) {
+            throw wrap("membaca data akun", e);
+        }
+        return list;
+    }
+
+    private User mapRow(ResultSet rs) throws SQLException {
+        int id = rs.getInt("id_user");
+        String nama = rs.getString("nama");
+        String username = rs.getString("username");
+        User user = switch (Role.valueOf(rs.getString("role"))) {
+            case MAHASISWA -> new Mahasiswa(id, nama, username, rs.getString("nim"));
+            case DOSEN -> new Dosen(id, nama, username, rs.getString("nip"));
+            case ADMIN -> new Admin(id, nama, username);
+        };
+        user.setPasswordHash(rs.getString("password_hash"));
+        return user;
     }
 }

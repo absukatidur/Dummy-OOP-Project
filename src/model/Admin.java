@@ -2,12 +2,20 @@ package model;
 
 public class Admin extends User {
 
-    public Admin(int idUser, String nama, String username, String password) {
-        super(idUser, nama, username, password);
+    public Admin() {
+    }
+
+    public Admin(int idUser, String nama, String username) {
+        super(idUser, nama, username);
     }
 
     @Override
-    public String getRole() {
-        return "ADMIN";
+    public Role getRole() {
+        return Role.ADMIN;
+    }
+
+    @Override
+    public String getNomorInduk() {
+        return "-";
     }
 }

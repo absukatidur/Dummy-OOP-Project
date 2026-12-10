@@ -1,212 +1,136 @@
 package dao;
 
-import config.DatabaseConnection;
-import model.Attempt;
-
-import java.sql.*;
-import java.time.LocalDateTime;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
+import model.Attempt;
+import model.Mahasiswa;
+import model.Quiz;
+import model.StatusAttempt;
+import model.StatusQuiz;
 
-public class AttemptDAO {
+public class AttemptDAO implements BaseDAO<Attempt> {
 
-    // MEMULAI UJIAN
-    public Attempt mulaiAttempt(int idMahasiswa, int idQuiz) {
+    private static final String SELECT_BASE =
+            "SELECT a.*, u.nama, u.username, m.nim, q.judul, q.durasi_menit, q.status AS status_quiz "
+            + "FROM attempts a "
+            + "JOIN mahasiswa m ON m.id_user = a.id_mahasiswa "
+            + "JOIN users u ON u.id_user = a.id_mahasiswa "
+            + "JOIN quizzes q ON q.id_quiz = a.id_quiz ";
 
-        String sqlQuiz = """
-            SELECT q.durasi
-            FROM quizzes q
-            JOIN mahasiswa_matkul mm
-                ON q.id_matkul = mm.id_matkul
-            WHERE q.id_quiz = ?
-              AND mm.id_mahasiswa = ?
-              AND q.status = 'PUBLISHED'
-        """;
-
-        String sqlAttempt = """
-            INSERT INTO attempts
-            (id_mahasiswa, id_quiz, waktu_mulai,
-             batas_waktu, status)
-            VALUES (?, ?, ?, ?, 'IN_PROGRESS')
-        """;
-
-        try (Connection conn = DatabaseConnection.getConnection()) {
-
-            conn.setAutoCommit(false);
-
-            try {
-                int durasi;
-
-                try (PreparedStatement stmt = conn.prepareStatement(sqlQuiz)) {
-                    stmt.setInt(1, idQuiz);
-                    stmt.setInt(2, idMahasiswa);
-
-                    try (ResultSet rs = stmt.executeQuery()) {
-                        if (!rs.next()) {
-                            conn.rollback();
-                            return null;
-                        }
-
-                        durasi = rs.getInt("durasi");
-                    }
-                }
-
-                LocalDateTime mulai = LocalDateTime.now();
-                LocalDateTime batas = mulai.plusMinutes(durasi);
-
-                int idAttempt;
-
-                try (PreparedStatement stmt = conn.prepareStatement(
-                        sqlAttempt, Statement.RETURN_GENERATED_KEYS)) {
-
-                    stmt.setInt(1, idMahasiswa);
-                    stmt.setInt(2, idQuiz);
-                    stmt.setTimestamp(3, Timestamp.valueOf(mulai));
-                    stmt.setTimestamp(4, Timestamp.valueOf(batas));
-
-                    stmt.executeUpdate();
-
-                    try (ResultSet rs = stmt.getGeneratedKeys()) {
-                        if (!rs.next()) {
-                            throw new SQLException(
-                                "Gagal membuat data pengerjaan ujian."
-                            );
-                        }
-
-                        idAttempt = rs.getInt(1);
-                    }
-                }
-
-                conn.commit();
-
-                return new Attempt(
-                    idAttempt, idMahasiswa, idQuiz,
-                    mulai, batas, null, 0, "IN_PROGRESS"
-                );
-
-            } catch (SQLException e) {
-                conn.rollback();
-                e.printStackTrace();
-                return null;
-            }
-
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return null;
-        }
+    @Override
+    public Attempt findById(int id) {
+        List<Attempt> list = findMany(SELECT_BASE + "WHERE a.id_attempt = ?", id);
+        return list.isEmpty() ? null : list.get(0);
     }
 
-    // MENGAMBIL ATTEMPT BERDASARKAN ID
-    public Attempt getAttemptById(int idAttempt) {
+    @Override
+    public List<Attempt> findAll() {
+        return findMany(SELECT_BASE + "ORDER BY a.waktu_mulai DESC");
+    }
 
-        String sql = """
-            SELECT * FROM attempts
-            WHERE id_attempt = ?
-        """;
+    public List<Attempt> findByMahasiswa(int idMahasiswa) {
+        return findMany(SELECT_BASE + "WHERE a.id_mahasiswa = ? ORDER BY a.waktu_mulai DESC", idMahasiswa);
+    }
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
+    public List<Attempt> findByQuiz(int idQuiz) {
+        return findMany(SELECT_BASE + "WHERE a.id_quiz = ? ORDER BY m.nim", idQuiz);
+    }
 
-            stmt.setInt(1, idAttempt);
+    public Attempt findByUserAndQuiz(int idMahasiswa, int idQuiz) {
+        List<Attempt> list = findMany(SELECT_BASE + "WHERE a.id_mahasiswa = ? AND a.id_quiz = ?",
+                idMahasiswa, idQuiz);
+        return list.isEmpty() ? null : list.get(0);
+    }
 
-            try (ResultSet rs = stmt.executeQuery()) {
+    @Override
+    public boolean insert(Attempt a) {
+        String sql = "INSERT INTO attempts (id_mahasiswa, id_quiz, waktu_mulai, batas_waktu, status) "
+                + "VALUES (?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn().prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setInt(1, a.getMahasiswa().getIdUser());
+            ps.setInt(2, a.getQuiz().getIdQuiz());
+            ps.setTimestamp(3, BaseDAO.toTimestamp(a.getWaktuMulai()));
+            ps.setTimestamp(4, BaseDAO.toTimestamp(a.getBatasWaktu()));
+            ps.setString(5, a.getStatus().name());
+            ps.executeUpdate();
+            try (ResultSet rs = ps.getGeneratedKeys()) {
                 if (rs.next()) {
-                    return mapAttempt(rs);
+                    a.setIdAttempt(rs.getInt(1));
                 }
             }
-
+            return true;
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw wrap("memulai ujian", e);
         }
-
-        return null;
     }
 
-    // MENAMPILKAN RIWAYAT UJIAN MAHASISWA
-    public List<Attempt> getAttemptsByMahasiswa(int idMahasiswa) {
+    @Override
+    public boolean update(Attempt a) {
+        String sql = "UPDATE attempts SET waktu_selesai = ?, nilai = ?, status = ? WHERE id_attempt = ?";
+        try (PreparedStatement ps = conn().prepareStatement(sql)) {
+            ps.setTimestamp(1, BaseDAO.toTimestamp(a.getWaktuSelesai()));
+            if (a.getNilai() == null) {
+                ps.setNull(2, Types.DECIMAL);
+            } else {
+                ps.setDouble(2, a.getNilai());
+            }
+            ps.setString(3, a.getStatus().name());
+            ps.setInt(4, a.getIdAttempt());
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw wrap("menyimpan hasil ujian", e);
+        }
+    }
 
-        List<Attempt> daftar = new ArrayList<>();
+    @Override
+    public boolean delete(int id) {
+        try (PreparedStatement ps = conn().prepareStatement("DELETE FROM attempts WHERE id_attempt = ?")) {
+            ps.setInt(1, id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw wrap("menghapus attempt", e);
+        }
+    }
 
-        String sql = """
-            SELECT * FROM attempts
-            WHERE id_mahasiswa = ?
-            ORDER BY waktu_mulai DESC
-        """;
-
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-
-            stmt.setInt(1, idMahasiswa);
-
-            try (ResultSet rs = stmt.executeQuery()) {
+    private List<Attempt> findMany(String sql, Object... params) {
+        List<Attempt> list = new ArrayList<>();
+        try (PreparedStatement ps = conn().prepareStatement(sql)) {
+            for (int i = 0; i < params.length; i++) {
+                ps.setObject(i + 1, params[i]);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    daftar.add(mapAttempt(rs));
+                    list.add(mapRow(rs));
                 }
             }
-
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw wrap("membaca data pengerjaan ujian", e);
         }
-
-        return daftar;
+        return list;
     }
 
-    // MENYELESAIKAN UJIAN
-    public boolean selesaikanAttempt(int idAttempt, double nilai) {
-        return updateStatusAttempt(idAttempt, nilai, "SUBMITTED");
-    }
-
-    // MENANDAI UJIAN YANG WAKTUNYA HABIS
-    public boolean tandaiWaktuHabis(int idAttempt, double nilai) {
-        return updateStatusAttempt(idAttempt, nilai, "TIME_UP");
-    }
-
-    // MEMPERBARUI STATUS DAN NILAI ATTEMPT
-    private boolean updateStatusAttempt(
-            int idAttempt, double nilai, String status) {
-
-        if (nilai < 0 || nilai > 100) {
-            return false;
-        }
-
-        String sql = """
-            UPDATE attempts
-            SET nilai = ?,
-                status = ?,
-                waktu_selesai = NOW()
-            WHERE id_attempt = ?
-              AND status = 'IN_PROGRESS'
-        """;
-
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-
-            stmt.setDouble(1, nilai);
-            stmt.setString(2, status);
-            stmt.setInt(3, idAttempt);
-
-            return stmt.executeUpdate() > 0;
-
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
-
-    // MENGUBAH DATA RESULTSET MENJADI OBJEK ATTEMPT
-    private Attempt mapAttempt(ResultSet rs) throws SQLException {
-
-        Timestamp selesai = rs.getTimestamp("waktu_selesai");
-
-        return new Attempt(
-            rs.getInt("id_attempt"),
-            rs.getInt("id_mahasiswa"),
-            rs.getInt("id_quiz"),
-            rs.getTimestamp("waktu_mulai").toLocalDateTime(),
-            rs.getTimestamp("batas_waktu").toLocalDateTime(),
-            selesai == null ? null : selesai.toLocalDateTime(),
-            rs.getDouble("nilai"),
-            rs.getString("status")
-        );
+    private Attempt mapRow(ResultSet rs) throws SQLException {
+        Attempt a = new Attempt();
+        a.setIdAttempt(rs.getInt("id_attempt"));
+        a.setMahasiswa(new Mahasiswa(rs.getInt("id_mahasiswa"), rs.getString("nama"),
+                rs.getString("username"), rs.getString("nim")));
+        Quiz q = new Quiz();
+        q.setIdQuiz(rs.getInt("id_quiz"));
+        q.setJudul(rs.getString("judul"));
+        q.setDurasiMenit(rs.getInt("durasi_menit"));
+        q.setStatus(StatusQuiz.valueOf(rs.getString("status_quiz")));
+        a.setQuiz(q);
+        a.setWaktuMulai(BaseDAO.toLocal(rs.getTimestamp("waktu_mulai")));
+        a.setBatasWaktu(BaseDAO.toLocal(rs.getTimestamp("batas_waktu")));
+        a.setWaktuSelesai(BaseDAO.toLocal(rs.getTimestamp("waktu_selesai")));
+        double nilai = rs.getDouble("nilai");
+        a.setNilai(rs.wasNull() ? null : nilai);
+        a.setStatus(StatusAttempt.valueOf(rs.getString("status")));
+        return a;
     }
 }

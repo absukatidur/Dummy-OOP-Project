@@ -3,39 +3,48 @@ package model;
 public class QuestionOption {
 
     private int idOption;
-    private int idQuestion;
     private String teksPilihan;
-    private boolean isCorrect;
+    private boolean correct;
 
-    public QuestionOption(int idOption, int idQuestion,
-                          String teksPilihan, boolean isCorrect) {
-        this.idOption = idOption;
-        this.idQuestion = idQuestion;
+    public QuestionOption() {
+    }
+
+    public QuestionOption(String teksPilihan, boolean correct) {
         this.teksPilihan = teksPilihan;
-        this.isCorrect = isCorrect;
+        this.correct = correct;
+    }
+
+    public QuestionOption(int idOption, String teksPilihan, boolean correct) {
+        this(teksPilihan, correct);
+        this.idOption = idOption;
     }
 
     public int getIdOption() {
         return idOption;
     }
 
-    public int getIdQuestion() {
-        return idQuestion;
+    public void setIdOption(int idOption) {
+        this.idOption = idOption;
     }
 
     public String getTeksPilihan() {
         return teksPilihan;
     }
 
-    public boolean isCorrect() {
-        return isCorrect;
-    }
-
     public void setTeksPilihan(String teksPilihan) {
         this.teksPilihan = teksPilihan;
     }
 
-    public void setCorrect(boolean isCorrect) {
-        this.isCorrect = isCorrect;
+    public boolean isCorrect() {
+        return correct;
+    }
+
+    public void setCorrect(boolean correct) {
+        this.correct = correct;
+    }
+
+    @Override
+    public String toString() {
+        return teksPilihan;
     }
 }

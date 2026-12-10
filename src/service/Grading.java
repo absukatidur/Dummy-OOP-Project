@@ -1,7 +1,10 @@
 package service;
 
+import model.Attempt;
+
+/** Strategi penilaian sebuah attempt. */
 public interface Grading {
 
-    double hitungNilai(int idAttempt);
-
+    /** @return nilai 0 - 100 */
+    double grade(Attempt attempt);
 }

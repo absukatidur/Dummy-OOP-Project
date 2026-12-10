@@ -1,87 +1,60 @@
 package service;
 
-import java.time.Duration;
-import java.time.LocalDateTime;
-import java.util.function.LongConsumer;
-import javax.swing.SwingUtilities;
-
+/**
+ * Timer ujian yang berjalan di thread terpisah.
+ * Setiap detik memanggil listener.onTick(); saat waktu habis memanggil listener.onTimeUp().
+ * Catatan: method listener dipanggil dari thread timer, bukan dari thread GUI.
+ */
 public class QuizTimer implements Runnable {
 
-    private int idAttempt;
-    private LocalDateTime batasWaktu;
-    private AutoGradingService gradingService;
-
-    private LongConsumer onTick;
-    private Runnable onFinish;
-
+    private volatile long sisaDetik;
     private volatile boolean running;
+    private final TimerListener listener;
     private Thread thread;
 
-    public QuizTimer(
-            int idAttempt,
-            LocalDateTime batasWaktu,
-            AutoGradingService gradingService,
-            LongConsumer onTick,
-            Runnable onFinish) {
-
-        this.idAttempt = idAttempt;
-        this.batasWaktu = batasWaktu;
-        this.gradingService = gradingService;
-        this.onTick = onTick;
-        this.onFinish = onFinish;
+    public QuizTimer(long sisaDetik, TimerListener listener) {
+        this.sisaDetik = sisaDetik;
+        this.listener = listener;
     }
 
-    public void start() {
+    @Override
+    public void run() {
+        while (running && sisaDetik > 0) {
+            listener.onTick(sisaDetik);
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+            sisaDetik--;
+        }
+        if (running) {
+            running = false;
+            listener.onTick(0);
+            listener.onTimeUp();
+        }
+    }
+
+    public synchronized void start() {
         if (running) {
             return;
         }
-
         running = true;
-        thread = new Thread(this);
+        thread = new Thread(this, "QuizTimer");
+        thread.setDaemon(true);
         thread.start();
     }
 
-    public void stop() {
+    public synchronized void stop() {
         running = false;
-
         if (thread != null) {
             thread.interrupt();
         }
     }
 
-    @Override
-    public void run() {
-        while (running) {
-            long remainingSeconds = Duration.between(
-                    LocalDateTime.now(),
-                    batasWaktu
-            ).getSeconds();
-
-            if (remainingSeconds <= 0) {
-                running = false;
-
-                gradingService.waktuHabis(idAttempt);
-
-                if (onFinish != null) {
-                    SwingUtilities.invokeLater(onFinish);
-                }
-
-                break;
-            }
-
-            if (onTick != null) {
-                SwingUtilities.invokeLater(
-                        () -> onTick.accept(remainingSeconds)
-                );
-            }
-
-            try {
-                Thread.sleep(1000);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
-            }
-        }
+    public long getSisaDetik() {
+        return sisaDetik;
     }
 
     public boolean isRunning() {
