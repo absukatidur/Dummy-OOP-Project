@@ -9,6 +9,9 @@
 CREATE DATABASE IF NOT EXISTS siujian CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE siujian;
 
+-- Matikan sementara cek foreign key agar tabel lama bisa dihapus
+-- walaupun masih ada tabel lain (dari versi sebelumnya) yang merujuknya.
+SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS answers;
 DROP TABLE IF EXISTS attempts;
 DROP TABLE IF EXISTS question_options;
@@ -18,6 +21,7 @@ DROP TABLE IF EXISTS admin;
 DROP TABLE IF EXISTS dosen;
 DROP TABLE IF EXISTS mahasiswa;
 DROP TABLE IF EXISTS users;
+SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------
 -- Superclass USER
