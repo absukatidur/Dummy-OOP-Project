@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net">
   <diagram name="Page-1" id="7OJMPwMX9lN39U3sz-j8">
-    <mxGraphModel dx="2288" dy="1647" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+    <mxGraphModel dx="1096" dy="561" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -51,27 +51,16 @@
         <mxCell id="P9X795G3A6dKQVE6wIFo-21" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" vertex="1">
           <mxGeometry height="30" width="60" x="685" y="270" as="geometry" />
         </mxCell>
-        <mxCell id="P9X795G3A6dKQVE6wIFo-23" edge="1" parent="1" source="P9X795G3A6dKQVE6wIFo-13" style="edgeStyle=none;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;defaultLabelBackgroundColor=page;endArrow=classic;flowAnimation=0;dashed=1;" target="P9X795G3A6dKQVE6wIFo-24">
+        <mxCell id="P9X795G3A6dKQVE6wIFo-23" edge="1" parent="1" source="P9X795G3A6dKQVE6wIFo-13" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;defaultLabelBackgroundColor=page;endArrow=classic;flowAnimation=0;dashed=1;curveGeometry=1;curved=1;" target="P9X795G3A6dKQVE6wIFo-27">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="675" y="365" as="sourcePoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="P9X795G3A6dKQVE6wIFo-24" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Menghitung Nilai Otomatis" vertex="1">
-          <mxGeometry height="40" width="240" x="805" y="345" as="geometry" />
-        </mxCell>
         <mxCell id="P9X795G3A6dKQVE6wIFo-25" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" vertex="1">
           <mxGeometry height="30" width="60" x="710" y="330" as="geometry" />
         </mxCell>
-        <mxCell id="P9X795G3A6dKQVE6wIFo-26" edge="1" parent="1" source="P9X795G3A6dKQVE6wIFo-17" style="edgeStyle=none;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;defaultLabelBackgroundColor=page;endArrow=classic;flowAnimation=0;dashed=1;" target="P9X795G3A6dKQVE6wIFo-27">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="650" y="500" as="sourcePoint" />
-          </mxGeometry>
-        </mxCell>
         <mxCell id="P9X795G3A6dKQVE6wIFo-27" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Menghitung Nilai Otomatis" vertex="1">
           <mxGeometry height="40" width="240" x="805" y="480" as="geometry" />
-        </mxCell>
-        <mxCell id="P9X795G3A6dKQVE6wIFo-28" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" vertex="1">
-          <mxGeometry height="30" width="60" x="698" y="465" as="geometry" />
         </mxCell>
         <mxCell id="P9X795G3A6dKQVE6wIFo-32" edge="1" parent="1" source="P9X795G3A6dKQVE6wIFo-36" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;" target="P9X795G3A6dKQVE6wIFo-37">
           <mxGeometry relative="1" as="geometry" />
@@ -88,7 +77,7 @@
         <mxCell id="P9X795G3A6dKQVE6wIFo-36" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;labelPerimeter=1;" value="&lt;div&gt;Dosen&lt;/div&gt;" vertex="1">
           <mxGeometry height="60" width="30" x="190" y="700" as="geometry" />
         </mxCell>
-        <mxCell id="P9X795G3A6dKQVE6wIFo-37" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Mempublikasikan / Menutu Ujian" vertex="1">
+        <mxCell id="P9X795G3A6dKQVE6wIFo-37" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Mempublikasikan / Menutup Ujian" vertex="1">
           <mxGeometry height="50" width="240" x="515" y="620" as="geometry" />
         </mxCell>
         <mxCell id="P9X795G3A6dKQVE6wIFo-38" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Melihat Hasil Ujian" vertex="1">
@@ -141,10 +130,10 @@
         <mxCell id="P9X795G3A6dKQVE6wIFo-53" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" vertex="1">
           <mxGeometry height="30" width="60" x="785" y="650" as="geometry" />
         </mxCell>
-        <mxCell id="P9X795G3A6dKQVE6wIFo-54" edge="1" parent="1" source="P9X795G3A6dKQVE6wIFo-17" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;defaultLabelBackgroundColor=page;endArrow=classic;flowAnimation=0;dashed=1;curved=1;curveGeometry=1;" target="P9X795G3A6dKQVE6wIFo-42">
-          <mxGeometry relative="1" as="geometry">
+        <mxCell id="P9X795G3A6dKQVE6wIFo-54" edge="1" parent="1" source="P9X795G3A6dKQVE6wIFo-17" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;defaultLabelBackgroundColor=page;endArrow=none;flowAnimation=0;dashed=1;curved=1;curveGeometry=1;endFill=0;startArrow=block;startFill=0;" target="P9X795G3A6dKQVE6wIFo-42">
+          <mxGeometry relative="1" x="0.006" as="geometry">
             <Array as="points">
-              <mxPoint x="425" y="500" />
+              <mxPoint x="425" y="514.2" />
               <mxPoint x="425" y="910" />
             </Array>
             <mxPoint x="455" y="992" as="sourcePoint" />
@@ -173,19 +162,19 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="P9X795G3A6dKQVE6wIFo-70" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Mengelola Akun Mahasiswa" vertex="1">
-          <mxGeometry height="50" width="200" x="860" y="970" as="geometry" />
+          <mxGeometry height="50" width="200" x="855" y="950" as="geometry" />
         </mxCell>
         <mxCell id="P9X795G3A6dKQVE6wIFo-75" edge="1" parent="1" source="P9X795G3A6dKQVE6wIFo-72" style="edgeStyle=none;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;defaultLabelBackgroundColor=page;endArrow=block;flowAnimation=0;endFill=0;" target="P9X795G3A6dKQVE6wIFo-61">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="P9X795G3A6dKQVE6wIFo-72" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Mengelola Akun Dosen" vertex="1">
-          <mxGeometry height="50" width="180" x="860" y="1025" as="geometry" />
+          <mxGeometry height="50" width="180" x="865" y="1005" as="geometry" />
         </mxCell>
         <mxCell id="P9X795G3A6dKQVE6wIFo-78" edge="1" parent="1" source="P9X795G3A6dKQVE6wIFo-77" style="edgeStyle=none;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;defaultLabelBackgroundColor=page;endArrow=classic;flowAnimation=0;" target="P9X795G3A6dKQVE6wIFo-42">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="P9X795G3A6dKQVE6wIFo-77" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;labelPerimeter=1;" value="&lt;div&gt;System&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
-          <mxGeometry height="60" width="30" x="270" y="880" as="geometry" />
+          <mxGeometry height="60" width="30" x="250" y="880" as="geometry" />
         </mxCell>
         <mxCell id="P9X795G3A6dKQVE6wIFo-87" edge="1" parent="1" source="P9X795G3A6dKQVE6wIFo-79" style="edgeStyle=none;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;defaultLabelBackgroundColor=page;endArrow=classic;flowAnimation=0;" target="P9X795G3A6dKQVE6wIFo-84">
           <mxGeometry relative="1" as="geometry" />
@@ -225,6 +214,12 @@
         </mxCell>
         <mxCell id="P9X795G3A6dKQVE6wIFo-86" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Mengubah Password" vertex="1">
           <mxGeometry height="40" width="220" x="482.5" y="1240" as="geometry" />
+        </mxCell>
+        <mxCell id="Cs5546LWV2qpBHGIPYGo-2" edge="1" parent="1" source="Cs5546LWV2qpBHGIPYGo-1" style="shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPadding=0 4;endArrow=block;flowAnimation=0;endFill=0;" target="P9X795G3A6dKQVE6wIFo-61">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Cs5546LWV2qpBHGIPYGo-1" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Mengelola Akun Admin" vertex="1">
+          <mxGeometry height="50" width="180" x="865" y="1060" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
